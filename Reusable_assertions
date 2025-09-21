@@ -1,0 +1,34 @@
+// Parameterized Frequency-Based Assertion with tolerance
+
+ 
+  property p_clk_period;
+    time t1, t2;
+    @(posedge clk)
+      (t1 = $time) |=> (t2 = $time, (t2 - t1 inside {[PERIOD_NS-5:PERIOD_NS+5]}));
+  endproperty
+
+  a_clk_period: assert property(p_clk_period)
+    else $error("Clock period deviated! Expected ~%0d ns (freq=%0d MHz)", PERIOD_NS, FREQ_MHZ);
+
+// Once valid is high, ready must eventually assert
+property p_valid_ready;
+  @(posedge clk) disable iff (!reset_n)
+    valid |-> ##[1:$] ready;
+endproperty
+a_valid_ready: assert property(p_valid_ready);
+
+// Ensure only one bit is high
+assert property (@(posedge clk) $onehot0(grant_bus));
+
+FIFO Properties
+
+No write when full
+assert property (@(posedge clk) disable iff (!reset_n)
+                 (wr_en && full) |-> ##0 $error("Write when FIFO full"));
+
+
+No read when empty
+assert property (@(posedge clk) disable iff (!reset_n)
+                 (rd_en && empty) |-> ##0 $error("Read when FIFO empty"));
+
+
